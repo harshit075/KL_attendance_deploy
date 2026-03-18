@@ -1,0 +1,67 @@
+stages:
+  - sast
+  - dependency_scan
+  - container_scan
+  - build
+  - deploy
+
+variables:
+  IMAGE_NAME: php-devsecops-app
+
+# 🔍 SAST (Static Analysis)
+sast:
+  stage: sast
+  image: returntocorp/semgrep
+  script:
+    - semgrep scan --config=auto
+
+# 📦 Dependency Scan
+dependency_scan:
+  stage: dependency_scan
+  image: composer:latest
+  script:
+    - composer install
+    - composer audit
+
+# 🛡️ Container Security Scan
+trivy_scan:
+  stage: container_scan
+  image: aquasec/trivy
+  script:
+    - trivy fs .
+
+# 🐳 Build Docker Image
+build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker build -t $IMAGE_NAME .
+    - docker save $IMAGE_NAME > app.tar
+
+  artifacts:
+    paths:
+      - app.tar
+
+# 🚀 Deploy to EC2
+deploy:
+  stage: deploy
+  only:
+    - main
+  before_script:
+    - apt-get update && apt-get install -y openssh-client
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H $EC2_HOST >> ~/.ssh/known_hosts
+
+  script:
+    - scp app.tar $EC2_USER@$EC2_HOST:/home/ubuntu/
+
+    - ssh $EC2_USER@$EC2_HOST "
+        docker load < app.tar &&
+        docker stop app || true &&
+        docker rm app || true &&
+        docker run -d -p 80:80 --name app $IMAGE_NAME
+      "

@@ -1,0 +1,20 @@
+# Environment files
+.env
+
+# Dependencies
+vendor/
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Project-specific temporary/large files
+Attendence_System.zip
+leave_test_output.txt
+public/schema_out.txt
+public/test_delete.php
+public/test_schema.php
+public/debug_ip.php
+migrate_*.php
+_setup_table.php

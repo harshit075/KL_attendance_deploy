@@ -1,0 +1,17 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 1. Directly serve files that physically exist (images, css, js etc.)
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
+
+    # 2. Map /assets/ requests to /public/assets/ since CSS/JS live there
+    RewriteRule ^assets/(.*)$ public/assets/$1 [L]
+
+    # 3. Route everything else through the bridge index.php
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php [QSA,L]
+</IfModule>
+
+# Block access to sensitive files and directories
+RedirectMatch 403 ^/(app|config|database|views|.*\.env|.*\.sql)
